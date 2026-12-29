@@ -41,3 +41,5 @@ No build tools, package managers, or backend servers are required.
 1. **Clone or download the repository:**
    ```bash
    git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
+   <img width="1078" height="1273" alt="image" src="https://github.com/user-attachments/assets/09133ca2-fefc-415b-a055-715f4a54ce24" />
+
