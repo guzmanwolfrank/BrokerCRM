@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IB FUTURES CRM // LEAD DATABASE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Helvetica', 'Arial', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+          },
+          colors: {
+            surface: '#0A0A0A',
+            line: '#1A1A1A',
+            'line-strong': '#262626',
+            muted: '#737373',
+            subtle: '#A0A0A0',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      background-color: #000000;
+      color: #FFFFFF;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom monochrome scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #404040;
+    }
+    /* Date input calendar icon invert for pure black UI */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) opacity(0.6);
+      cursor: pointer;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator:hover {
+      filter: invert(1) opacity(1);
+    }
+    /* Drawer transition */
+    .drawer-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="bg-black text-white min-h-screen flex flex-col selection:bg-white selection:text-black">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 bg-white text-black px-4 py-2.5 rounded border border-neutral-300 text-xs font-mono font-medium shadow-none">
+    <span id="toast-msg">ACTION COMPLETE</span>
+  </div>
+
+  <!-- Top Navigation / Header Bar -->
+  <header class="sticky top-0 z-30 bg-black border-b border-[#262626] px-4 lg:px-6 py-3">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- Brand + Live Counters -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="inline-block w-2 h-2 bg-white"></span>
+          <h1 class="text-sm font-semibold tracking-[0.14em] uppercase text-white whitespace-nowrap">
+            IB FUTURES CRM <span class="text-[#737373] font-mono font-normal">//</span> <span class="text-[#A0A0A0] font-normal">LEAD DATABASE</span>
+          </h1>
+        </div>
+
+        <!-- Live Summary Counters -->
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-4 text-[11px] font-mono">
+          <div class="flex items-center gap-2 border border-[#1A1A1A] bg-[#0A0A0A] px-2.5 py-1 rounded">
+            <span class="text-[#737373] uppercase">Total</span>
+            <span id="stat-total" class="text-white font-semibold">0</span>
+          </div>
+          <div class="flex items-center gap-2 border border-[#1A1A1A] bg-[#0A0A0A] px-2.5 py-1 rounded">
+            <span class="text-[#737373] uppercase">Hot</span>
+            <span id="stat-hot" class="text-white font-semibold">0</span>
+          </div>
+          <div class="flex items-center gap-2 border border-[#1A1A1A] bg-[#0A0A0A] px-2.5 py-1 rounded">
+            <span class="text-[#737373] uppercase">Target Cap</span>
+            <span id="stat-target" class="text-white font-semibold">$0</span>
+          </div>
+          <div class="flex items-center gap-2 border border-[#1A1A1A] bg-[#0A0A0A] px-2.5 py-1 rounded">
+            <span class="text-[#737373] uppercase">Follow-ups Due</span>
+            <span id="stat-due" class="text-white font-semibold">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Search & CSV Export -->
+      <div class="flex items-center gap-2 w-full xl:w-auto">
+        <div class="relative flex-1 xl:w-64">
+          <svg class="w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="global-search"
+            type="text"
+            placeholder="Search name, platform, contract..."
+            class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#737373] text-xs pl-8 pr-3 py-2 rounded outline-none transition-colors"
+          />
+        </div>
+        <button
+          id="btn-export-csv"
+          type="button"
+          class="shrink-0 bg-black hover:bg-white text-white hover:text-black border border-[#333333] hover:border-white text-[11px] font-mono uppercase tracking-wider px-3 py-2 rounded transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Split -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- LEFT PANEL: Capture / Edit Prospect Form -->
+    <section class="lg:col-span-5 xl:col-span-4 border-b lg:border-b-0 lg:border-r border-[#262626] bg-[#000000] p-4 lg:p-5">
+      <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-[#1A1A1A]">
+        <div>
+          <h2 id="form-heading" class="text-xs font-semibold tracking-[0.12em] uppercase text-white">Capture Prospect</h2>
+          <p id="form-subheading" class="text-[11px] text-[#737373] mt-0.5">Introducing Futures Broker intake &amp; qualification</p>
+        </div>
+        <span id="edit-badge" class="hidden text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white text-black font-semibold">Editing</span>
+      </div>
+
+      <form id="prospect-form" class="space-y-4">
+        <input type="hidden" id="field-id" value="" />
+
+        <!-- Basic Info -->
+        <div class="space-y-2.5">
+          <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373]">01 // Contact &amp; Identity</div>
+          <div>
+            <label for="field-name" class="block text-[11px] text-[#A0A0A0] mb-1">Full Name <span class="text-white">*</span></label>
+            <input id="field-name" required type="text" placeholder="e.g. Marcus Vance" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-3 py-2 rounded outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="field-email" class="block text-[11px] text-[#A0A0A0] mb-1">Email</label>
+              <input id="field-email" type="email" placeholder="name@domain.com" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-3 py-2 rounded outline-none font-mono" />
+            </div>
+            <div>
+              <label for="field-phone" class="block text-[11px] text-[#A0A0A0] mb-1">Phone</label>
+              <input id="field-phone" type="tel" placeholder="(312) 555-0194" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-3 py-2 rounded outline-none font-mono" />
+            </div>
+          </div>
+          <div>
+            <label for="field-address" class="block text-[11px] text-[#A0A0A0] mb-1">Street Address (City, State, Zip)</label>
+            <input id="field-address" type="text" placeholder="141 W Jackson Blvd, Chicago, IL 60604" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-3 py-2 rounded outline-none" />
+          </div>
+        </div>
+
+        <!-- Interest Level & Dates -->
+        <div class="space-y-2.5 pt-2 border-t border-[#1A1A1A]">
+          <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373]">02 // Pipeline Status &amp; Timing</div>
+          <div>
+            <label class="block text-[11px] text-[#A0A0A0] mb-1.5">Interest Level</label>
+            <input type="hidden" id="field-interest" value="Hot / Ready to Fund" />
+            <div id="interest-selector" class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-interest="Hot / Ready to Fund" class="interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-white bg-white text-black font-semibold text-left transition-colors cursor-pointer">
+                ● Hot / Ready to Fund
+              </button>
+              <button type="button" data-interest="Warm / Evaluating" class="interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-[#262626] bg-[#0A0A0A] text-[#A0A0A0] hover:border-[#666666] text-left transition-colors cursor-pointer">
+                ◐ Warm / Evaluating
+              </button>
+              <button type="button" data-interest="Cold / Exploring" class="interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-[#262626] bg-[#0A0A0A] text-[#A0A0A0] hover:border-[#666666] text-left transition-colors cursor-pointer">
+                ○ Cold / Exploring
+              </button>
+              <button type="button" data-interest="Dormant" class="interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-[#262626] bg-[#0A0A0A] text-[#A0A0A0] hover:border-[#666666] text-left transition-colors cursor-pointer">
+                × Dormant
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="field-last-contact" class="block text-[11px] text-[#A0A0A0] mb-1">Last Contact</label>
+              <input id="field-last-contact" type="date" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none font-mono" />
+            </div>
+            <div>
+              <label for="field-next-followup" class="block text-[11px] text-[#A0A0A0] mb-1">Next Follow-up</label>
+              <input id="field-next-followup" type="date" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Qualifying Sales Questions -->
+        <div class="space-y-3 pt-2 border-t border-[#1A1A1A]">
+          <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373]">03 // Qualifying Sales Questions</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="field-experience" class="block text-[11px] text-[#A0A0A0] mb-1">Trading Experience</label>
+              <select id="field-experience" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none">
+                <option value="Beginner / <1 yr">Beginner / &lt;1 yr</option>
+                <option value="Intermediate / 1–3 yrs">Intermediate / 1–3 yrs</option>
+                <option value="Experienced / 3+ yrs">Experienced / 3+ yrs</option>
+                <option value="Institutional/Prop">Institutional / Prop</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-platform" class="block text-[11px] text-[#A0A0A0] mb-1">Preferred Platform / Feed</label>
+              <select id="field-platform" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none">
+                <option value="Quantower">Quantower</option>
+                <option value="NinjaTrader">NinjaTrader</option>
+                <option value="Tradovate">Tradovate</option>
+                <option value="Sierra Chart">Sierra Chart</option>
+                <option value="Rithmic">Rithmic</option>
+                <option value="TradingView">TradingView</option>
+                <option value="Thinkorswim">Thinkorswim</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Primary Instruments Checkboxes -->
+          <div>
+            <label class="block text-[11px] text-[#A0A0A0] mb-1.5">Primary Instruments Traded</label>
+            <div id="instruments-group" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="field-capital" class="block text-[11px] text-[#A0A0A0] mb-1">Est. Initial Funding</label>
+              <select id="field-capital" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none font-mono">
+                <option value="$500–$2,500">$500–$2,500</option>
+                <option value="$2,500–$10,000">$2,500–$10,000</option>
+                <option value="$10,000–$50,000">$10,000–$50,000</option>
+                <option value="$50,000+">$50,000+</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-volume" class="block text-[11px] text-[#A0A0A0] mb-1">Monthly Round-Turns</label>
+              <select id="field-volume" class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white text-xs px-2.5 py-2 rounded outline-none font-mono">
+                <option value="Low <50">Low &lt;50</option>
+                <option value="Medium 50–250">Medium 50–250</option>
+                <option value="High 250–1,000">High 250–1,000</option>
+                <option value="Active 1,000+">Active 1,000+</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Current Broker / Prop Firm -->
+          <div class="bg-[#0A0A0A] border border-[#1A1A1A] rounded p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] text-[#A0A0A0]">Currently with another Broker / Prop Firm?</label>
+              <div class="flex items-center gap-3 font-mono text-[11px]">
+                <label class="flex items-center gap-1.5 cursor-pointer text-white">
+                  <input type="radio" name="hasBroker" value="Yes" class="accent-white" /> Yes
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-white">
+                  <input type="radio" name="hasBroker" value="No" checked class="accent-white" /> No
+                </label>
+              </div>
+            </div>
+            <input id="field-broker-notes" type="text" placeholder="Pain points / current commissions (e.g. $2.25/side RT, slow fills)" class="w-full bg-black border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-2.5 py-1.5 rounded outline-none" />
+          </div>
+        </div>
+
+        <!-- Call Notes -->
+        <div class="space-y-1.5 pt-2 border-t border-[#1A1A1A]">
+          <label for="field-notes" class="block text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373]">04 // Call Notes / Last Interaction</label>
+          <textarea id="field-notes" rows="3" placeholder="Summary of last call, margin requirements discussed, next step..." class="w-full bg-[#0A0A0A] border border-[#262626] focus:border-white text-white placeholder-[#525252] text-xs px-3 py-2 rounded outline-none resize-y"></textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btn-submit" type="submit" class="flex-1 bg-white hover:bg-[#CCCCCC] text-black text-xs font-mono font-semibold uppercase tracking-wider py-2.5 rounded transition-colors cursor-pointer">
+            Save Prospect
+          </button>
+          <button id="btn-clear" type="button" class="px-4 bg-black hover:bg-[#1A1A1A] text-[#A0A0A0] hover:text-white border border-[#262626] text-xs font-mono uppercase tracking-wider py-2.5 rounded transition-colors cursor-pointer">
+            Clear Form
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- RIGHT PANEL: Database Table & Filtering -->
+    <section class="lg:col-span-7 xl:col-span-8 bg-[#000000] flex flex-col min-w-0">
+      <!-- Filter Toolbar -->
+      <div class="px-4 lg:px-6 py-3 border-b border-[#1A1A1A] bg-[#0A0A0A] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center flex-wrap gap-1.5">
+          <span class="text-[10px] font-mono uppercase tracking-wider text-[#737373] mr-1">Filter:</span>
+          <button type="button" data-filter="ALL" class="filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-white bg-white text-black font-semibold cursor-pointer">All</button>
+          <button type="button" data-filter="Hot / Ready to Fund" class="filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-[#262626] bg-black text-[#A0A0A0] hover:border-[#666666] cursor-pointer">Hot</button>
+          <button type="button" data-filter="Warm / Evaluating" class="filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-[#262626] bg-black text-[#A0A0A0] hover:border-[#666666] cursor-pointer">Warm</button>
+          <button type="button" data-filter="Cold / Exploring" class="filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-[#262626] bg-black text-[#A0A0A0] hover:border-[#666666] cursor-pointer">Cold</button>
+          <button type="button" data-filter="Dormant" class="filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-[#262626] bg-black text-[#A0A0A0] hover:border-[#666666] cursor-pointer">Dormant</button>
+        </div>
+        <div class="text-[11px] font-mono text-[#737373]">
+          Showing <span id="visible-count" class="text-white">0</span> record(s)
+        </div>
+      </div>
+
+      <!-- Table Wrapper -->
+      <div class="flex-1 overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="border-b border-[#262626] bg-black text-[10px] font-mono uppercase tracking-[0.12em] text-[#737373]">
+              <th class="py-3 px-4 cursor-pointer hover:text-white select-none" data-sort="name">Name &amp; Contact <span class="sort-ind" data-for="name"></span></th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white select-none" data-sort="address">Address <span class="sort-ind" data-for="address"></span></th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white select-none" data-sort="interest">Interest <span class="sort-ind" data-for="interest"></span></th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white select-none" data-sort="capital">Qualifying Specs <span class="sort-ind" data-for="capital"></span></th>
+              <th class="py-3 px-3 cursor-pointer hover:text-white select-none" data-sort="lastContact">Last Contact <span class="sort-ind" data-for="lastContact"></span></th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody" class="divide-y divide-[#1A1A1A] text-xs">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 px-4 text-center">
+          <p class="text-xs font-mono uppercase tracking-[0.14em] text-[#737373]">No matching prospects found</p>
+          <p class="text-xs text-[#525252] mt-1">Adjust your search/filter criteria or capture a new prospect on the left.</p>
+        </div>
+      </div>
+
+      <!-- Footer Status Bar -->
+      <div class="px-4 lg:px-6 py-2.5 border-t border-[#1A1A1A] bg-[#0A0A0A] flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#737373]">
+        <span>STORAGE: LOCAL // PERSISTENT BROWSER DB</span>
+        <button id="btn-reset-demo" type="button" class="text-[#737373] hover:text-white underline underline-offset-4 cursor-pointer">Restore Sample Leads</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Detail Drawer -->
+  <div id="detail-drawer" class="fixed inset-0 z-50 hidden">
+    <div id="drawer-backdrop" class="drawer-backdrop fixed inset-0 bg-black/80 opacity-0"></div>
+    <aside id="drawer-panel" class="drawer-panel fixed top-0 right-0 h-full w-full max-w-md bg-[#0A0A0A] border-l border-[#262626] flex flex-col translate-x-full">
+      <div class="px-5 py-4 border-b border-[#262626] flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span id="drawer-interest-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded"></span>
+            <span id="drawer-id" class="text-[10px] font-mono text-[#737373]"></span>
+          </div>
+          <h3 id="drawer-name" class="text-base font-semibold text-white"></h3>
+          <p id="drawer-address" class="text-xs text-[#A0A0A0] mt-0.5"></p>
+        </div>
+        <button id="btn-close-drawer" type="button" class="text-[#737373] hover:text-white border border-[#262626] hover:border-white w-8 h-8 rounded flex items-center justify-center font-mono text-sm cursor-pointer">×</button>
+      </div>
+
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-[#262626] bg-black flex items-center gap-2">
+        <button id="drawer-btn-edit" type="button" class="flex-1 bg-white hover:bg-[#CCCCCC] text-black text-xs font-mono font-semibold uppercase tracking-wider py-2 rounded cursor-pointer">Edit Record</button>
+        <button id="drawer-btn-delete" type="button" class="px-4 bg-black hover:bg-[#1A1A1A] text-[#A0A0A0] hover:text-white border border-[#333333] text-xs font-mono uppercase tracking-wider py-2 rounded cursor-pointer">Delete</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal (No browser confirm()) -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 px-4">
+    <div class="bg-[#0A0A0A] border border-[#333333] rounded w-full max-w-sm p-5">
+      <h4 class="text-xs font-mono uppercase tracking-[0.14em] text-white font-semibold">Confirm Deletion</h4>
+      <p class="text-xs text-[#A0A0A0] mt-2">Remove <span id="delete-target-name" class="text-white font-medium"></span> from the IB Futures CRM database? This action cannot be undone.</p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button id="btn-cancel-delete" type="button" class="px-3 py-1.5 text-xs font-mono uppercase text-[#A0A0A0] hover:text-white border border-[#262626] rounded cursor-pointer">Cancel</button>
+        <button id="btn-confirm-delete" type="button" class="px-3 py-1.5 text-xs font-mono uppercase bg-white text-black font-semibold hover:bg-[#CCCCCC] rounded cursor-pointer">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ib_futures_crm_leads_v1';
+      const INSTRUMENTS = ['NQ/MNQ', 'ES/MES', 'YM/MYM', 'RTY/M2K', 'CL', 'GC', '6E/FX Futures', 'Treasury/ZB'];
+
+      const CAPITAL_VALUES = {
+        '$500–$2,500': 1500,
+        '$2,500–$10,000': 6250,
+        '$10,000–$50,000': 30000,
+        '$50,000+': 75000,
+      };
+
+      const INTEREST_RANK = {
+        'Hot / Ready to Fund': 4,
+        'Warm / Evaluating': 3,
+        'Cold / Exploring': 2,
+        'Dormant': 1,
+      };
+
+      function getSampleLeads() {
+        const today = new Date().toISOString().split('T')[0];
+        const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0];
+        const fiveDaysAgo = new Date(Date.now() - 5 * 86400000).toISOString().split('T')[0];
+        const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+
+        return [
+          {
+            id: 'IB-1001',
+            name: 'Marcus Vance',
+            email: 'm.vance@apexorderflow.io',
+            phone: '(312) 555-0184',
+            address: '141 W Jackson Blvd #2400, Chicago, IL 60604',
+            interest: 'Hot / Ready to Fund',
+            lastContact: today,
+            nextFollowup: today,
+            experience: 'Experienced / 3+ yrs',
+            instruments: ['NQ/MNQ', 'ES/MES', 'GC'],
+            platform: 'Quantower',
+            capital: '$50,000+',
+            volume: 'Active 1,000+',
+            hasBroker: 'Yes',
+            brokerNotes: 'Currently paying $2.05/side all-in on Rithmic. Wants direct routing + lower clearing fees for high-frequency MNQ/NQ DOM scalping.',
+            notes: 'Sent wire instructions and fee schedule for 1,200+ RT/month tier. Ready to fund live margin account once Rithmic feed credentials are provisioned.'
+          },
+          {
+            id: 'IB-1002',
+            name: 'Elena Rostova',
+            email: 'erostova@gmail.com',
+            phone: '(646) 555-0142',
+            address: '88 Pine St, Apt 19B, New York, NY 10005',
+            interest: 'Warm / Evaluating',
+            lastContact: twoDaysAgo,
+            nextFollowup: today,
+            experience: 'Intermediate / 1–3 yrs',
+            instruments: ['ES/MES', 'CL', 'Treasury/ZB'],
+            platform: 'Sierra Chart',
+            capital: '$10,000–$50,000',
+            volume: 'Medium 50–250',
+            hasBroker: 'Yes',
+            brokerNotes: 'With NinjaTrader Brokerage; unhappy with intraday margin hikes during CPI/FOMC and looking for Teton order routing comparison.',
+            notes: 'Swings ES and Crude Oil on 4H/Daily profiles. Requested side-by-side commission matrix vs. her current broker and margin policy sheet.'
+          },
+          {
+            id: 'IB-1003',
+            name: 'Devon Brooks',
+            email: 'dbrooks.trades@outlook.com',
+            phone: '(512) 555-0199',
+            address: '405 Colorado St, Austin, TX 78701',
+            interest: 'Cold / Exploring',
+            lastContact: fiveDaysAgo,
+            nextFollowup: nextWeek,
+            experience: 'Beginner / <1 yr',
+            instruments: ['NQ/MNQ', 'ES/MES'],
+            platform: 'Tradovate',
+            capital: '$2,500–$10,000',
+            volume: 'Low <50',
+            hasBroker: 'No',
+            brokerNotes: 'Passing two $50k prop firm evaluations (Apex/Topstep) and planning to transition profits into a personal live micro account.',
+            notes: 'Needs TradingView + Tradovate bridge integration. Not ready to deposit immediately; follow up next week after payout cycle clears.'
+          }
+        ];
+      }
+
+      // State
+      let leads = [];
+      let activeFilter = 'ALL';
+      let searchQuery = '';
+      let sortKey = 'lastContact';
+      let sortDir = 'desc';
+      let activeDrawerId = null;
+      let pendingDeleteId = null;
+
+      // DOM Helpers
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(message) {
+        const toast = $('toast');
+        $('toast-msg').textContent = message;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 2600);
+      }
+
+      function saveToStorage() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              leads = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to read localStorage:', err);
+        }
+        leads = getSampleLeads();
+        saveToStorage();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getInterestBadgeClasses(level) {
+        if (level === 'Hot / Ready to Fund') {
+          return 'bg-white text-black border border-white font-semibold';
+        }
+        if (level === 'Warm / Evaluating') {
+          return 'bg-[#0A0A0A] text-[#CCCCCC] border border-[#666666] font-medium';
+        }
+        if (level === 'Cold / Exploring') {
+          return 'bg-black text-[#888888] border border-[#333333]';
+        }
+        return 'bg-black text-[#525252] border border-[#1A1A1A] line-through';
+      }
+
+      function getShortInterest(level) {
+        if (level.startsWith('Hot')) return 'HOT';
+        if (level.startsWith('Warm')) return 'WARM';
+        if (level.startsWith('Cold')) return 'COLD';
+        return 'DORMANT';
+      }
+
+      function renderInstrumentsCheckboxes() {
+        const container = $('instruments-group');
+        container.innerHTML = INSTRUMENTS.map((inst) => `
+          <label class="flex items-center gap-1.5 bg-[#0A0A0A] border border-[#262626] hover:border-[#666666] px-2 py-1.5 rounded text-[10px] font-mono text-[#CCCCCC] cursor-pointer select-none transition-colors">
+            <input type="checkbox" name="instruments" value="${escapeHtml(inst)}" class="accent-white w-3 h-3 shrink-0" />
+            <span class="truncate">${escapeHtml(inst)}</span>
+          </label>
+        `).join('');
+      }
+
+      function setInterestButtonUI(value) {
+        $('field-interest').value = value;
+        document.querySelectorAll('.interest-btn').forEach((btn) => {
+          const isActive = btn.dataset.interest === value;
+          btn.className = isActive
+            ? 'interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-white bg-white text-black font-semibold text-left transition-colors cursor-pointer'
+            : 'interest-btn text-[11px] font-mono py-1.5 px-2 rounded border border-[#262626] bg-[#0A0A0A] text-[#A0A0A0] hover:border-[#666666] text-left transition-colors cursor-pointer';
+        });
+      }
+
+      function updateCounters() {
+        const today = new Date().toISOString().split('T')[0];
+        const total = leads.length;
+        const hot = leads.filter((l) => l.interest === 'Hot / Ready to Fund').length;
+        const due = leads.filter((l) => l.nextFollowup && l.nextFollowup <= today && l.interest !== 'Dormant').length;
+        const targetSum = leads
+          .filter((l) => l.interest === 'Hot / Ready to Fund' || l.interest === 'Warm / Evaluating')
+          .reduce((acc, l) => acc + (CAPITAL_VALUES[l.capital] || 0), 0);
+
+        $('stat-total').textContent = total;
+        $('stat-hot').textContent = hot;
+        $('stat-due').textContent = due;
+        $('stat-target').textContent = '$' + targetSum.toLocaleString();
+      }
+
+      function getFilteredSortedLeads() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = leads.filter((l) => {
+          if (activeFilter !== 'ALL' && l.interest !== activeFilter) return false;
+          if (!q) return true;
+          const haystack = [
+            l.id, l.name, l.email, l.phone, l.address,
+            l.interest, l.platform, l.experience, l.capital, l.volume,
+            l.brokerNotes, l.notes, (l.instruments || []).join(' ')
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        filtered.sort((a, b) => {
+          let va, vb;
+          if (sortKey === 'interest') {
+            va = INTEREST_RANK[a.interest] || 0;
+            vb = INTEREST_RANK[b.interest] || 0;
+          } else if (sortKey === 'capital') {
+            va = CAPITAL_VALUES[a.capital] || 0;
+            vb = CAPITAL_VALUES[b.capital] || 0;
+          } else {
+            va = (a[sortKey] || '').toString().toLowerCase();
+            vb = (b[sortKey] || '').toString().toLowerCase();
+          }
+          if (va < vb) return sortDir === 'asc' ? -1 : 1;
+          if (va > vb) return sortDir === 'asc' ? 1 : -1;
+          return 0;
+        });
+        return filtered;
+      }
+
+      function renderTable() {
+        updateCounters();
+        const rows = getFilteredSortedLeads();
+        $('visible-count').textContent = rows.length;
+
+        // Sort indicators
+        document.querySelectorAll('.sort-ind').forEach((el) => {
+          el.textContent = el.dataset.for === sortKey ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+        });
+
+        const tbody = $('leads-tbody');
+        const empty = $('empty-state');
+
+        if (rows.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          empty.classList.add('flex');
+          return;
+        }
+
+        empty.classList.add('hidden');
+        empty.classList.remove('flex');
+
+        const today = new Date().toISOString().split('T')[0];
+
+        tbody.innerHTML = rows.map((lead) => {
+          const badgeClass = getInterestBadgeClasses(lead.interest);
+          const isDue = lead.nextFollowup && lead.nextFollowup <= today && lead.interest !== 'Dormant';
+          const instTags = (lead.instruments || []).slice(0, 3).map((i) =>
+            `<span class="inline-block border border-[#262626] bg-[#0A0A0A] text-[#CCCCCC] px-1.5 py-0.5 rounded text-[10px] font-mono">${escapeHtml(i)}</span>`
+          ).join(' ');
+          const extraCount = (lead.instruments || []).length > 3 ? `<span class="text-[10px] font-mono text-[#737373]">+${lead.instruments.length - 3}</span>` : '';
+
+          return `
+            <tr data-row-id="${escapeHtml(lead.id)}" class="group hover:bg-[#0A0A0A] transition-colors cursor-pointer">
+              <td class="py-3 px-4 align-top">
+                <div class="font-medium text-white group-hover:underline underline-offset-2">${escapeHtml(lead.name)}</div>
+                <div class="text-[11px] font-mono text-[#737373] mt-0.5">${escapeHtml(lead.email || '—')}</div>
+                <div class="text-[11px] font-mono text-[#525252]">${escapeHtml(lead.phone || '')}</div>
+              </td>
+              <td class="py-3 px-3 align-top text-[#A0A0A0] max-w-[180px]">
+                <div class="truncate" title="${escapeHtml(lead.address)}">${escapeHtml(lead.address || '—')}</div>
+                <div class="text-[10px] font-mono text-[#525252] mt-0.5">${escapeHtml(lead.id)}</div>
+              </td>
+              <td class="py-3 px-3 align-top whitespace-nowrap">
+                <span class="inline-block text-[10px] font-mono tracking-wider px-2 py-0.5 rounded ${badgeClass}">
+                  ${getShortInterest(lead.interest)}
+                </span>
+                <div class="text-[10px] text-[#737373] mt-1">${escapeHtml(lead.experience)}</div>
+              </td>
+              <td class="py-3 px-3 align-top">
+                <div class="flex items-center gap-2 font-mono text-[11px]">
+                  <span class="text-white">${escapeHtml(lead.capital)}</span>
+                  <span class="text-[#525252]">|</span>
+                  <span class="text-[#A0A0A0]">${escapeHtml(lead.platform)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 mt-1.5">
+                  ${instTags} ${extraCount}
+                </div>
+              </td>
+              <td class="py-3 px-3 align-top font-mono text-[11px] whitespace-nowrap">
+                <div class="text-white">${escapeHtml(lead.lastContact || '—')}</div>
+                <div class="text-[10px] mt-0.5 ${isDue ? 'text-white font-semibold' : 'text-[#737373]'}">
+                  ${lead.nextFollowup ? `Next: ${escapeHtml(lead.nextFollowup)}${isDue ? ' [DUE]' : ''}` : 'No follow-up'}
+                </div>
+              </td>
+              <td class="py-3 px-4 align-top text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-action="view" data-id="${escapeHtml(lead.id)}" title="View Details" class="px-2 py-1 text-[10px] font-mono uppercase border border-[#262626] hover:border-white text-[#A0A0A0] hover:text-white rounded cursor-pointer">View</button>
+                  <button type="button" data-action="edit" data-id="${escapeHtml(lead.id)}" title="Edit Prospect" class="px-2 py-1 text-[10px] font-mono uppercase border border-[#262626] hover:border-white text-[#A0A0A0] hover:text-white rounded cursor-pointer">Edit</button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(lead.id)}" title="Delete Prospect" class="px-2 py-1 text-[10px] font-mono uppercase border border-[#262626] hover:border-white text-[#737373] hover:text-white rounded cursor-pointer">Del</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function clearForm() {
+        $('prospect-form').reset();
+        $('field-id').value = '';
+        $('form-heading').textContent = 'Capture Prospect';
+        $('edit-badge').classList.add('hidden');
+        $('btn-submit').textContent = 'Save Prospect';
+        $('btn-clear').textContent = 'Clear Form';
+        $('field-last-contact').value = new Date().toISOString().split('T')[0];
+        setInterestButtonUI('Hot / Ready to Fund');
+      }
+
+      function populateFormForEdit(id) {
+        const lead = leads.find((l) => l.id === id);
+        if (!lead) return;
+
+        $('field-id').value = lead.id;
+        $('field-name').value = lead.name || '';
+        $('field-email').value = lead.email || '';
+        $('field-phone').value = lead.phone || '';
+        $('field-address').value = lead.address || '';
+        setInterestButtonUI(lead.interest || 'Warm / Evaluating');
+        $('field-last-contact').value = lead.lastContact || '';
+        $('field-next-followup').value = lead.nextFollowup || '';
+        $('field-experience').value = lead.experience || 'Beginner / <1 yr';
+        $('field-platform').value = lead.platform || 'Quantower';
+        $('field-capital').value = lead.capital || '$500–$2,500';
+        $('field-volume').value = lead.volume || 'Low <50';
+        $('field-broker-notes').value = lead.brokerNotes || '';
+        $('field-notes').value = lead.notes || '';
+
+        const brokerRadio = document.querySelector(`input[name="hasBroker"][value="${lead.hasBroker === 'Yes' ? 'Yes' : 'No'}"]`);
+        if (brokerRadio) brokerRadio.checked = true;
+
+        const instSet = new Set(lead.instruments || []);
+        document.querySelectorAll('input[name="instruments"]').forEach((cb) => {
+          cb.checked = instSet.has(cb.value);
+        });
+
+        $('form-heading').textContent = `Edit Prospect (${lead.id})`;
+        $('edit-badge').classList.remove('hidden');
+        $('btn-submit').textContent = 'Update Prospect';
+        $('btn-clear').textContent = 'Cancel';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openDrawer(id) {
+        const lead = leads.find((l) => l.id === id);
+        if (!lead) return;
+        activeDrawerId = id;
+
+        $('drawer-id').textContent = lead.id;
+        $('drawer-name').textContent = lead.name;
+        $('drawer-address').textContent = lead.address || 'No address on file';
+
+        const badge = $('drawer-interest-badge');
+        badge.className = `text-[10px] font-mono uppercase px-2 py-0.5 rounded ${getInterestBadgeClasses(lead.interest)}`;
+        badge.textContent = lead.interest;
+
+        const instHtml = (lead.instruments && lead.instruments.length)
+          ? lead.instruments.map((i) => `<span class="inline-block border border-[#333333] bg-black text-white px-2 py-0.5 rounded text-[11px] font-mono">${escapeHtml(i)}</span>`).join(' ')
+          : '<span class="text-[#525252]">None specified</span>';
+
+        $('drawer-body').innerHTML = `
+          <div class="grid grid-cols-2 gap-3 pb-4 border-b border-[#1A1A1A]">
+            <div>
+              <div class="text-[10px] font-mono uppercase text-[#737373] mb-0.5">Email</div>
+              <div class="font-mono text-white break-all">${escapeHtml(lead.email || '—')}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-mono uppercase text-[#737373] mb-0.5">Phone</div>
+              <div class="font-mono text-white">${escapeHtml(lead.phone || '—')}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-mono uppercase text-[#737373] mb-0.5">Last Contact</div>
+              <div class="font-mono text-white">${escapeHtml(lead.lastContact || '—')}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-mono uppercase text-[#737373] mb-0.5">Next Follow-up</div>
+              <div class="font-mono text-white">${escapeHtml(lead.nextFollowup || '—')}</div>
+            </div>
+          </div>
+
+          <div class="space-y-3 pb-4 border-b border-[#1A1A1A]">
+            <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373]">Qualifying Specifications</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-black border border-[#1A1A1A] p-2.5 rounded">
+                <div class="text-[10px] font-mono text-[#737373]">Experience</div>
+                <div class="text-white mt-0.5">${escapeHtml(lead.experience)}</div>
+              </div>
+              <div class="bg-black border border-[#1A1A1A] p-2.5 rounded">
+                <div class="text-[10px] font-mono text-[#737373]">Platform / Feed</div>
+                <div class="text-white mt-0.5">${escapeHtml(lead.platform)}</div>
+              </div>
+              <div class="bg-black border border-[#1A1A1A] p-2.5 rounded">
+                <div class="text-[10px] font-mono text-[#737373]">Est. Funding</div>
+                <div class="text-white font-mono mt-0.5">${escapeHtml(lead.capital)}</div>
+              </div>
+              <div class="bg-black border border-[#1A1A1A] p-2.5 rounded">
+                <div class="text-[10px] font-mono text-[#737373]">Monthly Volume (RT)</div>
+                <div class="text-white font-mono mt-0.5">${escapeHtml(lead.volume)}</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[10px] font-mono text-[#737373] mb-1.5">Primary Instruments Traded</div>
+              <div class="flex flex-wrap gap-1.5">${instHtml}</div>
+            </div>
+
+            <div class="bg-black border border-[#1A1A1A] p-3 rounded">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono text-[#737373]">Current Broker / Prop Firm</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#333333] text-white">${escapeHtml(lead.hasBroker || 'No')}</span>
+              </div>
+              <p class="text-[#CCCCCC] mt-1.5 leading-relaxed">${escapeHtml(lead.brokerNotes || 'No pain points or commission details noted.')}</p>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] font-mono uppercase tracking-[0.14em] text-[#737373] mb-2">Call Notes / Last Interaction</div>
+            <div class="bg-black border border-[#1A1A1A] p-3 rounded text-[#CCCCCC] leading-relaxed whitespace-pre-wrap">${escapeHtml(lead.notes || 'No call notes recorded.')}</div>
+          </div>
+        `;
+
+        const drawer = $('detail-drawer');
+        const backdrop = $('drawer-backdrop');
+        const panel = $('drawer-panel');
+        drawer.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          backdrop.classList.remove('opacity-0');
+          panel.classList.remove('translate-x-full');
+        });
+      }
+
+      function closeDrawer() {
+        const drawer = $('detail-drawer');
+        const backdrop = $('drawer-backdrop');
+        const panel = $('drawer-panel');
+        backdrop.classList.add('opacity-0');
+        panel.classList.add('translate-x-full');
+        setTimeout(() => {
+          drawer.classList.add('hidden');
+          activeDrawerId = null;
+        }, 250);
+      }
+
+      function promptDelete(id) {
+        const lead = leads.find((l) => l.id === id);
+        if (!lead) return;
+        pendingDeleteId = id;
+        $('delete-target-name').textContent = lead.name;
+        const modal = $('delete-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDeleteModal() {
+        pendingDeleteId = null;
+        const modal = $('delete-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function exportCSV() {
+        const headers = [
+          'ID', 'Name', 'Email', 'Phone', 'Address', 'Interest Level',
+          'Last Contact', 'Next Follow-up', 'Experience', 'Primary Instruments',
+          'Platform / Feed', 'Est. Initial Funding', 'Monthly Round-Turns',
+          'Current Broker/Prop', 'Broker Pain Points', 'Call Notes'
+        ];
+        const escapeCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+        const lines = [headers.join(',')];
+        leads.forEach((l) => {
+          lines.push([
+            l.id, l.name, l.email, l.phone, l.address, l.interest,
+            l.lastContact, l.nextFollowup, l.experience, (l.instruments || []).join('; '),
+            l.platform, l.capital, l.volume, l.hasBroker, l.brokerNotes, l.notes
+          ].map(escapeCsv).join(','));
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ib_futures_crm_leads_${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`EXPORTED ${leads.length} RECORDS TO CSV`);
+      }
+
+      function generateNextId() {
+        const maxNum = leads.reduce((max, l) => {
+          const match = String(l.id || '').match(/(\d+)$/);
+          return match ? Math.max(max, parseInt(match[1], 10)) : max;
+        }, 1000);
+        return `IB-${maxNum + 1}`;
+      }
+
+      // Bind Events
+      function bindEvents() {
+        // Interest segmented selector
+        document.querySelectorAll('.interest-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setInterestButtonUI(btn.dataset.interest));
+        });
+
+        // Form submit (Create or Update)
+        $('prospect-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const existingId = $('field-id').value.trim();
+          const instruments = Array.from(document.querySelectorAll('input[name="instruments"]:checked')).map((cb) => cb.value);
+          const hasBrokerEl = document.querySelector('input[name="hasBroker"]:checked');
+
+          const record = {
+            id: existingId || generateNextId(),
+            name: $('field-name').value.trim(),
+            email: $('field-email').value.trim(),
+            phone: $('field-phone').value.trim(),
+            address: $('field-address').value.trim(),
+            interest: $('field-interest').value,
+            lastContact: $('field-last-contact').value,
+            nextFollowup: $('field-next-followup').value,
+            experience: $('field-experience').value,
+            instruments,
+            platform: $('field-platform').value,
+            capital: $('field-capital').value,
+            volume: $('field-volume').value,
+            hasBroker: hasBrokerEl ? hasBrokerEl.value : 'No',
+            brokerNotes: $('field-broker-notes').value.trim(),
+            notes: $('field-notes').value.trim(),
+          };
+
+          if (existingId) {
+            const idx = leads.findIndex((l) => l.id === existingId);
+            if (idx !== -1) leads[idx] = record;
+            showToast(`UPDATED ${record.id}`);
+          } else {
+            leads.unshift(record);
+            showToast(`SAVED ${record.id}`);
+          }
+
+          saveToStorage();
+          clearForm();
+          renderTable();
+        });
+
+        $('btn-clear').addEventListener('click', clearForm);
+
+        // Global Search
+        $('global-search').addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          renderTable();
+        });
+
+        // Filter Pills
+        document.querySelectorAll('.filter-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            activeFilter = pill.dataset.filter;
+            document.querySelectorAll('.filter-pill').forEach((p) => {
+              const isAct = p.dataset.filter === activeFilter;
+              p.className = isAct
+                ? 'filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-white bg-white text-black font-semibold cursor-pointer'
+                : 'filter-pill text-[11px] font-mono px-2.5 py-1 rounded border border-[#262626] bg-black text-[#A0A0A0] hover:border-[#666666] cursor-pointer';
+            });
+            renderTable();
+          });
+        });
+
+        // Table Sorting
+        document.querySelectorAll('th[data-sort]').forEach((th) => {
+          th.addEventListener('click', () => {
+            const key = th.dataset.sort;
+            if (sortKey === key) {
+              sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              sortKey = key;
+              sortDir = key === 'lastContact' || key === 'interest' || key === 'capital' ? 'desc' : 'asc';
+            }
+            renderTable();
+          });
+        });
+
+        // Table Row Click & Action Buttons
+        $('leads-tbody').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (btn) {
+            const id = btn.dataset.id;
+            if (btn.dataset.action === 'view') openDrawer(id);
+            if (btn.dataset.action === 'edit') populateFormForEdit(id);
+            if (btn.dataset.action === 'delete') promptDelete(id);
+            return;
+          }
+          const row = e.target.closest('tr[data-row-id]');
+          if (row) openDrawer(row.dataset.rowId);
+        });
+
+        // Drawer events
+        $('btn-close-drawer').addEventListener('click', closeDrawer);
+        $('drawer-backdrop').addEventListener('click', closeDrawer);
+        $('drawer-btn-edit').addEventListener('click', () => {
+          if (activeDrawerId) {
+            const id = activeDrawerId;
+            closeDrawer();
+            populateFormForEdit(id);
+          }
+        });
+        $('drawer-btn-delete').addEventListener('click', () => {
+          if (activeDrawerId) promptDelete(activeDrawerId);
+        });
+
+        // Delete modal events
+        $('btn-cancel-delete').addEventListener('click', closeDeleteModal);
+        $('btn-confirm-delete').addEventListener('click', () => {
+          if (!pendingDeleteId) return;
+          leads = leads.filter((l) => l.id !== pendingDeleteId);
+          saveToStorage();
+          if (activeDrawerId === pendingDeleteId) closeDrawer();
+          if ($('field-id').value === pendingDeleteId) clearForm();
+          closeDeleteModal();
+          renderTable();
+          showToast('RECORD DELETED');
+        });
+
+        // Export CSV
+        $('btn-export-csv').addEventListener('click', exportCSV);
+
+        // Restore Sample Leads
+        $('btn-reset-demo').addEventListener('click', () => {
+          leads = getSampleLeads();
+          saveToStorage();
+          renderTable();
+          showToast('SAMPLE LEADS RESTORED');
+        });
+
+        // Escape key closes drawer/modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!$('delete-modal').classList.contains('hidden')) closeDeleteModal();
+            else if (!$('detail-drawer').classList.contains('hidden')) closeDrawer();
+          }
+        });
+      }
+
+      // Init
+      renderInstrumentsCheckboxes();
+      loadFromStorage();
+      $('field-last-contact').value = new Date().toISOString().split('T')[0];
+      bindEvents();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
