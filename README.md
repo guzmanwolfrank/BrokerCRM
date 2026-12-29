@@ -43,4 +43,4 @@ No build tools, package managers, or backend servers are required.
    git clone [https://github.com/](https://github.com/)<your-username>/<your-repo-name>.git
    <img width="1078" height="1273" alt="image" src="https://github.com/user-attachments/assets/09133ca2-fefc-415b-a055-715f4a54ce24" />
 
-![IB Futures CRM UI](Images/crm-preview.png)
+![IB Futures CRM UI](Images/Screenshot 2026-12-29 130533.png)
